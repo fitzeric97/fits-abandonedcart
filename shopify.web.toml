@@ -1,0 +1,8 @@
+# Tells the Shopify CLI how to run the Remix web process during `shopify app dev`.
+name = "fits"
+roles = ["frontend", "backend"]
+webhooks_path = "/webhooks"
+
+[commands]
+predev = "prisma generate && prisma migrate deploy"
+dev = "remix vite:dev"

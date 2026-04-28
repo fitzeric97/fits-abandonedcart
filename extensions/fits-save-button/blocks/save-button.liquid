@@ -1,0 +1,94 @@
+{% comment %}
+  Fits save-for-later button.
+
+  Drop this app block onto a product page (or any section that has access
+  to the {{ product }} object). The button calls our backend through the
+  Shopify App Proxy at /apps/fits/api/save, so no CORS or auth setup is
+  required from the merchant.
+{% endcomment %}
+
+<div
+  class="fits-save"
+  data-fits
+  data-product-id="{{ product.id }}"
+  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+  data-product-title="{{ product.title | escape }}"
+  data-product-image="{{ product.featured_image | image_url: width: 400 }}"
+  data-product-price="{{ product.selected_or_first_available_variant.price | divided_by: 100.0 }}"
+  data-product-url="{{ shop.url }}{{ product.url }}"
+  data-customer-id="{{ customer.id }}"
+  data-customer-email="{{ customer.email }}"
+  data-button-style="{{ block.settings.button_style }}"
+  data-label="{{ block.settings.button_label | default: 'Save for later' }}"
+  data-saved-label="{{ block.settings.saved_label | default: 'Saved' }}"
+>
+  <button class="fits-save__btn fits-save__btn--{{ block.settings.button_style }}" type="button">
+    <svg class="fits-save__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+    </svg>
+    <span class="fits-save__label">{{ block.settings.button_label | default: 'Save for later' }}</span>
+  </button>
+
+  {% if block.settings.reward_copy != blank %}
+    <p class="fits-save__reward">{{ block.settings.reward_copy }}</p>
+  {% endif %}
+</div>
+
+<style>
+  .fits-save { margin: 12px 0; font-family: inherit; }
+  .fits-save__btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.2s ease, color 0.2s ease;
+  }
+  .fits-save__btn:active { transform: scale(0.98); }
+  .fits-save__btn--outline { background: transparent; color: inherit; border: 1px solid currentColor; }
+  .fits-save__btn--solid   { background: #111; color: #fff; border: 0; }
+  .fits-save__btn--minimal { background: transparent; color: inherit; border: 0; padding: 8px 4px; }
+  .fits-save__btn[data-saved="true"] { background: #f5f0e6; color: #6b4f00; border-color: #6b4f00; }
+  .fits-save__btn[data-saved="true"] .fits-save__icon { fill: currentColor; }
+  .fits-save__reward { margin: 6px 0 0; font-size: 12px; opacity: 0.7; }
+</style>
+
+<script src="{{ 'fits.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Fits save button",
+  "target": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Save for later"
+    },
+    {
+      "type": "text",
+      "id": "saved_label",
+      "label": "Saved-state label",
+      "default": "Saved"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "options": [
+        { "value": "outline", "label": "Outline" },
+        { "value": "solid",   "label": "Solid" },
+        { "value": "minimal", "label": "Minimal (text-only)" }
+      ],
+      "default": "outline"
+    },
+    {
+      "type": "text",
+      "id": "reward_copy",
+      "label": "Reward copy",
+      "info": "Optional line shown under the button — e.g. 'Get 10% off when you save 3 items.'"
+    }
+  ]
+}
+{% endschema %}

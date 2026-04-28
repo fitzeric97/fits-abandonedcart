@@ -1,0 +1,13 @@
+# Theme app extension config for the Fits save-for-later button.
+# Merchants will see this as an app block they can drop into the
+# product page or cart in their theme editor.
+#
+# Docs: https://shopify.dev/docs/apps/build/online-store/theme-app-extensions
+
+api_version = "2025-01"
+uid = "f1129acc-7d06-3ffb-76b6-b9c52856979aed636ff5"
+
+[[extensions]]
+name = "Fits save button"
+handle = "fits-save-button"
+type = "theme"

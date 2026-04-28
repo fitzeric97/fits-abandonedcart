@@ -1,0 +1,95 @@
+// Fits database schema.
+//
+// Local dev uses SQLite. For production, swap the datasource provider to
+// "postgresql" (or "mysql") and update DATABASE_URL accordingly. Then run:
+//   npx prisma migrate dev --name init
+//
+// Docs: https://www.prisma.io/docs/concepts/components/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Shopify session storage. Used by @shopify/shopify-app-session-storage-prisma.
+// Do NOT remove or rename — the field names are required by the storage adapter.
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+// One row per installed shop. Tracks lifecycle and Fits-level settings.
+model Shop {
+  id          String   @id @default(cuid())
+  domain      String   @unique          // e.g. "acme.myshopify.com"
+  installedAt DateTime @default(now())
+  uninstalledAt DateTime?
+  // Merchant-tunable settings shown in the admin UI.
+  buttonLabel String   @default("Save for later")
+  buttonStyle String   @default("outline")  // "outline" | "solid" | "minimal"
+  rewardCopy  String?                       // optional "10% off when you save" line
+
+  saves       SaveEvent[]
+  savedItems  SavedItem[]
+}
+
+// One row per shopper × variant the shopper has saved. Unique (shopDomain, customerKey, variantId).
+// customerKey is either the logged-in customer ID or an anonymous client token stored in
+// localStorage on the storefront — that lets us track guests without requiring login.
+model SavedItem {
+  id           String   @id @default(cuid())
+  shopDomain   String
+  customerKey  String                    // shopify customer id OR anonymous token
+  customerEmail String?                  // captured if available
+  productId    String
+  variantId    String
+  productTitle String
+  productImage String?
+  productPrice Float?
+  productUrl   String
+  savedAt      DateTime @default(now())
+  recoveredAt  DateTime?                 // set when this save converts to a purchase
+  recoveredOrderId String?
+  removedAt    DateTime?                 // soft delete (shopper un-saves)
+
+  shop         Shop      @relation(fields: [shopDomain], references: [domain], onDelete: Cascade)
+
+  @@unique([shopDomain, customerKey, variantId])
+  @@index([shopDomain, savedAt])
+  @@index([shopDomain, recoveredAt])
+}
+
+// Append-only event log. Powers analytics without coupling to SavedItem mutations.
+// kind = "save" | "unsave" | "click_back" | "recovered_purchase"
+model SaveEvent {
+  id          String   @id @default(cuid())
+  shopDomain  String
+  kind        String
+  customerKey String
+  variantId   String?
+  orderId     String?                    // populated for "recovered_purchase"
+  amount      Float?                     // populated for "recovered_purchase"
+  createdAt   DateTime @default(now())
+
+  shop        Shop     @relation(fields: [shopDomain], references: [domain], onDelete: Cascade)
+
+  @@index([shopDomain, createdAt])
+  @@index([shopDomain, kind, createdAt])
+}
